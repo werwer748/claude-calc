@@ -1,0 +1,9 @@
+# Claude Code 내부 설정
+.claude/
+
+# IDE 설정
+.idea/
+.vscode/
+
+# macOS
+.DS_Store
