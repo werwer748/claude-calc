@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CALC·PX</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #fdf6e3;
+      background-image: radial-gradient(#d4c9a8 1.5px, transparent 1.5px);
+      background-size: 18px 18px;
+      font-family: 'Press Start 2P', monospace;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    /* ── Outer shell ── */
+    .calculator {
+      width: 380px;
+      background: #fffbf0;
+      border: 3px solid #2d2416;
+      box-shadow: 5px 5px 0 #2d2416, 10px 10px 0 rgba(45,36,22,0.15);
+    }
+
+    /* ── Title bar ── */
+    .title-bar {
+      background: #ff7043;
+      border-bottom: 3px solid #2d2416;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .title-dots { display: flex; gap: 5px; }
+    .tdot { width: 10px; height: 10px; border: 2px solid #2d2416; }
+    .tdot-r { background: #ff1744; }
+    .tdot-y { background: #ffd600; }
+    .tdot-g { background: #00c853; }
+
+    .title-text { font-size: 7px; color: #fff; letter-spacing: 1px; }
+
+    /* Mode toggle in title bar */
+    .mode-toggle {
+      display: flex;
+      border: 2px solid #2d2416;
+      overflow: hidden;
+    }
+
+    .mode-btn {
+      padding: 4px 8px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 6px;
+      cursor: pointer;
+      border: none;
+      background: #ffb99a;
+      color: #2d2416;
+      transition: background 0.1s;
+      height: auto;
+      box-shadow: none;
+      flex: none;
+    }
+
+    .mode-btn:hover { background: #ffa07a; }
+
+    .mode-btn.active {
+      background: #2d2416;
+      color: #ffd600;
+    }
+
+    .mode-btn:active {
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* ── LCD Display ── */
+    .lcd {
+      background: #c8e6a0;
+      border-bottom: 3px solid #2d2416;
+      padding: 14px 16px 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .lcd::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        180deg,
+        transparent 0px, transparent 3px,
+        rgba(0,0,0,0.04) 3px, rgba(0,0,0,0.04) 4px
+      );
+      pointer-events: none;
+    }
+
+    .lcd-label { font-size: 6px; color: #4a7a28; letter-spacing: 2px; margin-bottom: 8px; }
+
+    .lcd-expr {
+      font-size: 7px;
+      color: #5a8a38;
+      min-height: 13px;
+      text-align: right;
+      margin-bottom: 6px;
+      word-break: break-all;
+    }
+
+    .lcd-main {
+      font-size: 28px;
+      color: #1a3a08;
+      text-align: right;
+      word-break: break-all;
+      line-height: 1.2;
+    }
+
+    /* ── Button area ── */
+    .calc-body { padding: 14px 12px 12px; background: #fffbf0; }
+
+    /* Engineering panel */
+    .eng-panel {
+      display: none;
+      margin-bottom: 10px;
+      border-bottom: 2px dashed #d4c9a8;
+      padding-bottom: 10px;
+    }
+
+    .eng-panel.visible { display: block; }
+
+    .key-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .key-row:last-child { margin-bottom: 0; }
+
+    /* ── Pixel key base ── */
+    button {
+      flex: 1;
+      height: 54px;
+      border: 2px solid #2d2416;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 11px;
+      cursor: pointer;
+      outline: none;
+      position: relative;
+      transition: transform 0.06s, box-shadow 0.06s;
+      background: #fff8e1;
+      color: #2d2416;
+      box-shadow: 3px 3px 0 #2d2416;
+    }
+
+    button:hover { background: #fff3c4; }
+
+    button:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 #2d2416;
+    }
+
+    /* Number */
+    .btn-num { background: #ffffff; }
+    .btn-num:hover { background: #f5f5f5; }
+
+    /* Operator — warm orange */
+    .btn-op {
+      background: #ffe082;
+      color: #5d3a00;
+      font-size: 16px;
+      box-shadow: 3px 3px 0 #b8860b;
+      border-color: #b8860b;
+    }
+    .btn-op:hover { background: #ffd54f; }
+    .btn-op:active { box-shadow: 1px 1px 0 #b8860b; }
+
+    /* Function — sky blue */
+    .btn-fn {
+      background: #b3e5fc;
+      color: #01579b;
+      font-size: 8px;
+      box-shadow: 3px 3px 0 #0277bd;
+      border-color: #0277bd;
+    }
+    .btn-fn:hover { background: #81d4fa; }
+    .btn-fn:active { box-shadow: 1px 1px 0 #0277bd; }
+
+    /* Equals — coral red */
+    .btn-eq {
+      background: #ff7043;
+      color: #ffffff;
+      font-size: 18px;
+      box-shadow: 3px 3px 0 #bf360c;
+      border-color: #bf360c;
+    }
+    .btn-eq:hover { background: #ff5722; }
+    .btn-eq:active { box-shadow: 1px 1px 0 #bf360c; }
+
+    /* Scientific — soft purple */
+    .btn-sci {
+      background: #e1bee7;
+      color: #4a148c;
+      font-size: 7px;
+      height: 44px;
+      box-shadow: 3px 3px 0 #7b1fa2;
+      border-color: #7b1fa2;
+    }
+    .btn-sci:hover { background: #ce93d8; }
+    .btn-sci:active { box-shadow: 1px 1px 0 #7b1fa2; }
+
+    /* DEG/RAD toggle active state */
+    .btn-sci.deg-rad-active {
+      background: #7b1fa2;
+      color: #fff;
+    }
+    .btn-sci.deg-rad-active:hover { background: #9c27b0; }
+
+    /* Wide 0 key */
+    .btn-wide { flex: 2.14; }
+
+    /* ── Status bar ── */
+    .status-bar {
+      background: #2d2416;
+      border-top: 3px solid #2d2416;
+      padding: 5px 12px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 6px;
+      color: #ffd600;
+      letter-spacing: 1px;
+    }
+
+    .status-angle { color: #ff7043; }
+  </style>
+</head>
+<body>
+<div class="calculator">
+
+  <!-- Title bar -->
+  <div class="title-bar">
+    <div class="title-dots">
+      <div class="tdot tdot-r"></div>
+      <div class="tdot tdot-y"></div>
+      <div class="tdot tdot-g"></div>
+    </div>
+    <div class="title-text">CALC · PX</div>
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="btnBasic" onclick="setMode('basic')">BASIC</button>
+      <button class="mode-btn"        id="btnEng"   onclick="setMode('eng')">ENG</button>
+    </div>
+  </div>
+
+  <!-- LCD Display -->
+  <div class="lcd">
+    <div class="lcd-label">► OUTPUT</div>
+    <div class="lcd-expr" id="expression">&nbsp;</div>
+    <div class="lcd-main" id="display">0</div>
+  </div>
+
+  <!-- Buttons -->
+  <div class="calc-body">
+
+    <!-- Engineering panel (hidden by default) -->
+    <div class="eng-panel" id="engPanel">
+      <div class="key-row">
+        <button class="btn-sci" onclick="engFn('sin')">sin</button>
+        <button class="btn-sci" onclick="engFn('cos')">cos</button>
+        <button class="btn-sci" onclick="engFn('tan')">tan</button>
+        <button class="btn-sci" onclick="engFn('asin')">sin⁻¹</button>
+        <button class="btn-sci" onclick="engFn('acos')">cos⁻¹</button>
+      </div>
+      <div class="key-row">
+        <button class="btn-sci" onclick="engFn('log')">log</button>
+        <button class="btn-sci" onclick="engFn('ln')">ln</button>
+        <button class="btn-sci" onclick="engFn('sqrt')">√x</button>
+        <button class="btn-sci" onclick="engFn('sq')">x²</button>
+        <button class="btn-sci" onclick="engFn('inv')">1/x</button>
+      </div>
+      <div class="key-row">
+        <button class="btn-sci" onclick="engFn('pow')">xⁿ</button>
+        <button class="btn-sci" onclick="engFn('exp10')">10ˣ</button>
+        <button class="btn-sci" onclick="engFn('pi')">π</button>
+        <button class="btn-sci" onclick="engFn('e')">e</button>
+        <button class="btn-sci deg-rad-active" id="degRadBtn" onclick="toggleDegRad()">DEG</button>
+      </div>
+    </div>
+
+    <!-- Basic rows -->
+    <div class="key-row">
+      <button class="btn-fn" onclick="clearAll()">AC</button>
+      <button class="btn-fn" onclick="toggleSign()">+/−</button>
+      <button class="btn-fn" onclick="percent()">%</button>
+      <button class="btn-op" onclick="setOp('/')">÷</button>
+    </div>
+    <div class="key-row">
+      <button class="btn-num" onclick="input('7')">7</button>
+      <button class="btn-num" onclick="input('8')">8</button>
+      <button class="btn-num" onclick="input('9')">9</button>
+      <button class="btn-op" onclick="setOp('*')">×</button>
+    </div>
+    <div class="key-row">
+      <button class="btn-num" onclick="input('4')">4</button>
+      <button class="btn-num" onclick="input('5')">5</button>
+      <button class="btn-num" onclick="input('6')">6</button>
+      <button class="btn-op" onclick="setOp('-')">−</button>
+    </div>
+    <div class="key-row">
+      <button class="btn-num" onclick="input('1')">1</button>
+      <button class="btn-num" onclick="input('2')">2</button>
+      <button class="btn-num" onclick="input('3')">3</button>
+      <button class="btn-op" onclick="setOp('+')">+</button>
+    </div>
+    <div class="key-row">
+      <button class="btn-num btn-wide" onclick="input('0')">0</button>
+      <button class="btn-num" onclick="inputDot()">.</button>
+      <button class="btn-eq" onclick="calculate()">=</button>
+    </div>
+  </div>
+
+  <!-- Status bar -->
+  <div class="status-bar">
+    <span>READY</span>
+    <span class="status-angle" id="angleLabel">DEG</span>
+    <span id="modeLabel">BASIC MODE</span>
+  </div>
+
+</div>
+
+<script>
+  let current = '0';
+  let previous = '';
+  let operator = null;
+  let shouldReset = false;
+  let isRad = false;
+
+  const display    = document.getElementById('display');
+  const expression = document.getElementById('expression');
+  const angleLabel = document.getElementById('angleLabel');
+  const modeLabel  = document.getElementById('modeLabel');
+  const engPanel   = document.getElementById('engPanel');
+  const degRadBtn  = document.getElementById('degRadBtn');
+
+  function updateDisplay(val) {
+    let v = String(val);
+    if (v !== 'Error' && !isNaN(v) && v.length > 12)
+      v = parseFloat(v).toPrecision(9);
+    display.textContent = v;
+  }
+
+  /* ── Basic input ── */
+  function input(digit) {
+    if (shouldReset) { current = digit; shouldReset = false; }
+    else current = current === '0' ? digit : current + digit;
+    updateDisplay(current);
+  }
+
+  function inputDot() {
+    if (shouldReset) { current = '0'; shouldReset = false; }
+    if (!current.includes('.')) current += '.';
+    updateDisplay(current);
+  }
+
+  /* ── Operators ── */
+  const SYM = { '/':'÷', '*':'×', '-':'−', '+':'+', 'pow':'^' };
+
+  function setOp(op) {
+    if (operator && !shouldReset) calculate(true);
+    previous = current;
+    operator = op;
+    shouldReset = true;
+    expression.textContent = `${previous} ${SYM[op] ?? op}`;
+  }
+
+  function calculate(silent = false) {
+    if (!operator || previous === '') return;
+    const a = parseFloat(previous), b = parseFloat(current);
+    let result;
+    switch (operator) {
+      case '+':   result = a + b; break;
+      case '-':   result = a - b; break;
+      case '*':   result = a * b; break;
+      case '/':   result = b !== 0 ? a / b : 'Error'; break;
+      case 'pow': result = Math.pow(a, b); break;
+      default: return;
+    }
+    if (!silent) {
+      expression.textContent = `${previous} ${SYM[operator] ?? operator} ${current} =`;
+      operator = null;
+    }
+    current = String(result);
+    shouldReset = true;
+    updateDisplay(current);
+  }
+
+  /* ── Engineering functions ── */
+  function toRad(deg) { return deg * Math.PI / 180; }
+  function toDeg(rad) { return rad * 180 / Math.PI; }
+
+  function engFn(fn) {
+    const val = parseFloat(current);
+    let result;
+
+    switch (fn) {
+      case 'sin':   result = Math.sin(isRad ? val : toRad(val)); break;
+      case 'cos':   result = Math.cos(isRad ? val : toRad(val)); break;
+      case 'tan':   result = Math.tan(isRad ? val : toRad(val)); break;
+      case 'asin':  result = isRad ? Math.asin(val) : toDeg(Math.asin(val)); break;
+      case 'acos':  result = isRad ? Math.acos(val) : toDeg(Math.acos(val)); break;
+      case 'atan':  result = isRad ? Math.atan(val) : toDeg(Math.atan(val)); break;
+      case 'log':   result = val > 0 ? Math.log10(val) : 'Error'; break;
+      case 'ln':    result = val > 0 ? Math.log(val)   : 'Error'; break;
+      case 'sqrt':  result = val >= 0 ? Math.sqrt(val) : 'Error'; break;
+      case 'sq':    result = val * val; break;
+      case 'inv':   result = val !== 0 ? 1 / val : 'Error'; break;
+      case 'exp10': result = Math.pow(10, val); break;
+      case 'pow':   // xⁿ: treat like binary operator
+        setOp('pow');
+        return;
+      case 'pi':
+        current = String(Math.PI);
+        shouldReset = false;
+        expression.textContent = 'π';
+        updateDisplay(current);
+        return;
+      case 'e':
+        current = String(Math.E);
+        shouldReset = false;
+        expression.textContent = 'e';
+        updateDisplay(current);
+        return;
+      default: return;
+    }
+
+    expression.textContent = `${fn}(${val}) =`;
+    current = String(result);
+    shouldReset = true;
+    updateDisplay(current);
+  }
+
+  /* ── DEG / RAD toggle ── */
+  function toggleDegRad() {
+    isRad = !isRad;
+    const label = isRad ? 'RAD' : 'DEG';
+    angleLabel.textContent = label;
+    degRadBtn.textContent  = label;
+  }
+
+  /* ── Mode switch ── */
+  function setMode(mode) {
+    if (mode === 'eng') {
+      engPanel.classList.add('visible');
+      document.getElementById('btnEng').classList.add('active');
+      document.getElementById('btnBasic').classList.remove('active');
+      modeLabel.textContent = 'ENG MODE';
+    } else {
+      engPanel.classList.remove('visible');
+      document.getElementById('btnBasic').classList.add('active');
+      document.getElementById('btnEng').classList.remove('active');
+      modeLabel.textContent = 'BASIC MODE';
+    }
+  }
+
+  /* ── Misc ── */
+  function clearAll() {
+    current = '0'; previous = ''; operator = null; shouldReset = false;
+    expression.textContent = '\u00a0';
+    updateDisplay('0');
+  }
+
+  function toggleSign() {
+    current = String(parseFloat(current) * -1);
+    updateDisplay(current);
+  }
+
+  function percent() {
+    current = String(parseFloat(current) / 100);
+    updateDisplay(current);
+  }
+
+  /* ── Keyboard ── */
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'BUTTON') return;
+    if (e.key >= '0' && e.key <= '9') input(e.key);
+    else if (e.key === '.') inputDot();
+    else if (e.key === '+') setOp('+');
+    else if (e.key === '-') setOp('-');
+    else if (e.key === '*') setOp('*');
+    else if (e.key === '/') { e.preventDefault(); setOp('/'); }
+    else if (e.key === '^') setOp('pow');
+    else if (e.key === 'Enter' || e.key === '=') calculate();
+    else if (e.key === 'Escape') clearAll();
+    else if (e.key === 'Backspace') {
+      if (current.length > 1) current = current.slice(0, -1);
+      else current = '0';
+      updateDisplay(current);
+    }
+    // Engineering shortcuts (only in ENG mode)
+    else if (e.key === 's') engFn('sin');
+    else if (e.key === 'c') engFn('cos');
+    else if (e.key === 't') engFn('tan');
+    else if (e.key === 'l') engFn('log');
+    else if (e.key === 'n') engFn('ln');
+    else if (e.key === 'r') engFn('sqrt');
+    else if (e.key === 'p') engFn('pi');
+  });
+</script>
+</body>
+</html>
